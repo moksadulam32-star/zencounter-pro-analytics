@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenCounter Pro | Minimalist Productivity</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --accent: #6366f1;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-primary);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .glass {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .counter-card {
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s ease;
+        }
+        .counter-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 10px;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 glass border-b border-white/10 px-6 py-4">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-indigo-600 p-2 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12" />
+                    </svg>
+                </div>
+                <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">ZenCounter <span class="text-indigo-400">Pro</span></span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="app.toggleAddModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 shadow-lg shadow-indigo-500/20">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg>
+                    New Counter
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-6xl w-full mx-auto px-6 py-8">
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div class="glass p-6 rounded-2xl animate-slide-in">
+                <p class="text-slate-400 text-sm font-medium">Total Actions</p>
+                <h3 id="stat-total-actions" class="text-3xl font-bold mt-1 text-white">0</h3>
+                <div class="mt-4 h-1 w-full bg-slate-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-indigo-500 w-[65%]"></div>
+                </div>
+            </div>
+            <div class="glass p-6 rounded-2xl animate-slide-in" style="animation-delay: 0.1s">
+                <p class="text-slate-400 text-sm font-medium">Active Counters</p>
+                <h3 id="stat-active-counters" class="text-3xl font-bold mt-1 text-white">0</h3>
+                <div class="mt-4 h-1 w-full bg-slate-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-500 w-[40%]"></div>
+                </div>
+            </div>
+            <div class="glass p-6 rounded-2xl animate-slide-in" style="animation-delay: 0.2s">
+                <p class="text-slate-400 text-sm font-medium">Global Progress</p>
+                <h3 id="stat-avg-progress" class="text-3xl font-bold mt-1 text-white">0%</h3>
+                <div class="mt-4 h-1 w-full bg-slate-700 rounded-full overflow-hidden">
+                    <div id="global-progress-bar" class="h-full bg-amber-500 w-0 transition-all duration-1000"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Counters Grid -->
+        <div id="counters-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+            <!-- Counters will be injected here -->
+        </div>
+
+        <!-- History Section -->
+        <div class="glass rounded-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-white/5 flex items-center justify-between">
+                <h2 class="font-bold text-lg text-white flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Recent Activity
+                </h2>
+                <button onclick="app.clearHistory()" class="text-xs text-slate-400 hover:text-red-400 transition-colors uppercase tracking-widest font-bold">Clear Log</button>
+            </div>
+            <div id="history-log" class="max-h-64 overflow-y-auto custom-scrollbar">
+                <!-- History items will be injected here -->
+                <div class="p-8 text-center text-slate-500">No activity recorded yet.</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add Counter Modal -->
+    <div id="modal-container" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" onclick="app.toggleAddModal()"></div>
+        <div class="relative glass w-full max-w-md p-8 rounded-3xl animate-slide-in shadow-2xl">
+            <h3 class="text-2xl font-bold text-white mb-6">Create Counter</h3>
+            <form id="counter-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Counter Name</label>
+                    <input type="text" id="c-title" required placeholder="e.g., Daily Coffee" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-white placeholder:text-slate-600 transition-all">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1.5">Initial Value</label>
+                        <input type="number" id="c-initial" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1.5">Target Goal</label>
+                        <input type="number" id="c-target" value="10" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Accent Color</label>
+                    <div class="flex gap-3">
+                        <input type="radio" name="color" value="#6366f1" checked class="w-8 h-8 rounded-full border-4 border-slate-900 cursor-pointer accent-indigo-500" style="background: #6366f1">
+                        <input type="radio" name="color" value="#10b981" class="w-8 h-8 rounded-full border-4 border-slate-900 cursor-pointer accent-emerald-500" style="background: #10b981">
+                        <input type="radio" name="color" value="#f59e0b" class="w-8 h-8 rounded-full border-4 border-slate-900 cursor-pointer accent-amber-500" style="background: #f59e0b">
+                        <input type="radio" name="color" value="#ef4444" class="w-8 h-8 rounded-full border-4 border-slate-900 cursor-pointer accent-red-500" style="background: #ef4444">
+                        <input type="radio" name="color" value="#ec4899" class="w-8 h-8 rounded-full border-4 border-slate-900 cursor-pointer accent-pink-500" style="background: #ec4899">
+                    </div>
+                </div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="app.toggleAddModal()" class="flex-1 py-3 px-4 rounded-xl border border-slate-700 text-slate-400 hover:bg-slate-800 transition-colors">Cancel</button>
+                    <button type="submit" class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition-all shadow-lg shadow-indigo-500/20">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toasts -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-[100] flex flex-col gap-2"></div>
+
+    <script>
+        // --- Configuration & State Management ---
+        const app = {
+            counters: [],
+            history: [],
+            config: window.__APP_SUPABASE_CONFIG__ || null,
+
+            init() {
+                this.loadData();
+                this.setupEventListeners();
+                this.render();
+            },
+
+            async loadData() {
+                // Try to load from Supabase if configured
+                if (this.config?.url && this.config?.anonKey) {
+                    try {
+                        const res = await fetch(`${this.config.url}/rest/v1/counters?select=*`, {
+                            headers: {
+                                apikey: this.config.anonKey,
+                                Authorization: `Bearer ${this.config.anonKey}`
+                            }
+                        });
+                        if (res.ok) {
+                            this.counters = await res.json();
+                        }
+                    } catch (e) {
+                        console.error("Supabase fetch failed, using local fallback", e);
+                    }
+                }
+
+                // Fallback / Initial Local Data
+                if (this.counters.length === 0) {
+                    try {
+                        const saved = localStorage.getItem('zencounter_data');
+                        if (saved) {
+                            const data = JSON.parse(saved);
+                            this.counters = data.counters || [];
+                            this.history = data.history || [];
+                        } else {
+                            // Sample data
+                            this.counters = [
+                                { id: '1', title: 'Work Projects', count_value: 4, target_value: 10, category: 'work', color: '#6366f1' },
+                                { id: '2', title: 'Water Glasses', count_value: 5, target_value: 8, category: 'health', color: '#0ea5e9' },
+                                { id: '3', title: 'Weekly Workouts', count_value: 2, target_value: 5, category: 'health', color: '#10b981' }
+                            ];
+                        }
+                    } catch (e) {}
+                }
+                this.render();
+            },
+
+            saveData() {
+                try {
+                    localStorage.setItem('zencounter_data', JSON.stringify({
+                        counters: this.counters,
+                        history: this.history
+                    }));
+                } catch (e) {}
+                
+                // Mock Supabase Write if active
+                if (this.config?.url) {
+                    // Real production apps would use debounce or specific record patches here
+                }
+                this.render();
+            },
+
+            setupEventListeners() {
+                document.getElementById('counter-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.addCounter();
+                });
+            },
+
+            addCounter() {
+                const title = document.getElementById('c-title').value;
+                const initial = parseInt(document.getElementById('c-initial').value) || 0;
+                const target = parseInt(document.getElementById('c-target').value) || 10;
+                const color = document.querySelector('input[name="color"]:checked').value;
+
+                const newCounter = {
+                    id: Date.now().toString(),
+                    title,
+                    count_value: initial,
+                    target_value: target,
+                    color,
+                    category: 'general',
+                    created_at: new Date().toISOString()
+                };
+
+                this.counters.push(newCounter);
+                this.showToast('Success', `Counter "${title}" created!`);
+                this.toggleAddModal();
+                this.saveData();
+                document.getElementById('counter-form').reset();
+            },
+
+            deleteCounter(id) {
+                this.counters = this.counters.filter(c => c.id !== id);
+                this.showToast('Deleted', 'Counter removed successfully.', 'error');
+                this.saveData();
+            },
+
+            updateCounter(id, delta) {
+                const counter = this.counters.find(c => c.id === id);
+                if (!counter) return;
+                
+                const oldVal = counter.count_value;
+                counter.count_value = Math.max(0, counter.count_value + delta);
+                
+                if (oldVal !== counter.count_value) {
+                    this.addHistory(id, counter.title, delta);
+                    this.saveData();
+                }
+            },
+
+            addHistory(counterId, title, amount) {
+                const entry = {
+                    id: Date.now().toString(),
+                    counterId,
+                    title,
+                    amount,
+                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                };
+                this.history.unshift(entry);
+                if (this.history.length > 50) this.history.pop();
+            },
+
+            clearHistory() {
+                this.history = [];
+                this.saveData();
+            },
+
+            toggleAddModal() {
+                const modal = document.getElementById('modal-container');
+                modal.classList.toggle('hidden');
+            },
+
+            showToast(title, msg, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const bg = type === 'success' ? 'bg-indigo-600' : 'bg-red-500';
+                toast.className = `${bg} text-white px-6 py-3 rounded-2xl shadow-xl flex items-center gap-3 animate-slide-in`;
+                toast.innerHTML = `
+                    <div>
+                        <p class="font-bold text-sm">${title}</p>
+                        <p class="text-xs opacity-90">${msg}</p>
+                    </div>
+                `;
+                container.appendChild(toast);
+                setTimeout(() => toast.remove(), 3000);
+            },
+
+            render() {
+                const container = document.getElementById('counters-container');
+                const historyLog = document.getElementById('history-log');
+                
+                // Render Counters
+                if (this.counters.length === 0) {
+                    container.innerHTML = `<div class="col-span-full py-20 text-center">
+                        <div class="bg-slate-900/50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-800">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                             </svg>
+                        </div>
+                        <p class="text-slate-500 font-medium text-lg">Your desk is empty. Let's build something!</p>
+                    </div>`;
+                } else {
+                    container.innerHTML = this.counters.map(c => {
+                        const progress = Math.min(100, Math.max(0, (c.count_value / c.target_value) * 100));
+                        return `
+                            <div class="glass p-6 rounded-3xl counter-card flex flex-col">
+                                <div class="flex justify-between items-start mb-6">
+                                    <div class="p-3 rounded-2xl" style="background: ${c.color}20">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="${c.color}">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                        </svg>
+                                    </div>
+                                    <button onclick="app.deleteCounter('${c.id}')" class="text-slate-500 hover:text-red-400 p-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </div>
+                                <h3 class="text-white font-bold text-xl mb-1">${c.title}</h3>
+                                <p class="text-slate-400 text-sm">Target: ${c.target_value}</p>
+                                
+                                <div class="my-8 flex items-end justify-center gap-4">
+                                    <button onclick="app.updateCounter('${c.id}', -1)" class="w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-2xl transition-all shadow-lg active:scale-95">-</button>
+                                    <span class="text-6xl font-black font-mono tracking-tighter tabular-nums">${c.count_value}</span>
+                                    <button onclick="app.updateCounter('${c.id}', 1)" class="w-12 h-12 rounded-2xl text-white font-bold text-2xl transition-all shadow-lg active:scale-95" style="background: ${c.color}">+</button>
+                                </div>
+
+                                <div class="mt-auto">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Progress</span>
+                                        <span class="text-xs font-bold text-slate-300">${Math.round(progress)}%</span>
+                                    </div>
+                                    <div class="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full transition-all duration-500 ease-out" style="width: ${progress}%; background: ${c.color}"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                // Render History
+                if (this.history.length === 0) {
+                    historyLog.innerHTML = `<div class="p-8 text-center text-slate-500">No activity recorded yet.</div>`;
+                } else {
+                    historyLog.innerHTML = this.history.map(h => `
+                        <div class="px-6 py-4 border-b border-white/5 flex items-center justify-between hover:bg-white/5 transition-colors">
+                            <div class="flex items-center gap-4">
+                                <div class="w-2 h-2 rounded-full ${h.amount > 0 ? 'bg-emerald-500' : 'bg-red-500'}"></div>
+                                <div>
+                                    <p class="text-sm font-medium text-white">${h.title}</p>
+                                    <p class="text-xs text-slate-500">${h.amount > 0 ? 'Incremented' : 'Decremented'} by ${Math.abs(h.amount)}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-mono text-slate-600">${h.timestamp}</span>
+                        </div>
+                    `).join('');
+                }
+
+                // Update Stats
+                const totalActions = this.history.length;
+                const totalProgress = this.counters.length ? this.counters.reduce((acc, curr) => acc + (Math.min(100, (curr.count_value / curr.target_value) * 100)), 0) / this.counters.length : 0;
+                
+                document.getElementById('stat-total-actions').innerText = totalActions;
+                document.getElementById('stat-active-counters').innerText = this.counters.length;
+                document.getElementById('stat-avg-progress').innerText = Math.round(totalProgress) + '%';
+                document.getElementById('global-progress-bar').style.width = totalProgress + '%';
+            }
+        };
+
+        // Initialize app
+        app.init();
+    </script>
+</body>
+</html>
